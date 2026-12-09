@@ -1,0 +1,17 @@
+most basic ui
+
+main page only 3 tabs
+
+nandankanana
+magazine
+go green project
+
+white background for peace effect
+
+a blue rotating pettel in bg too
+
+
+file structure should be easy to maintain and pass on to others
+
+page should be 16/9
+for phone
