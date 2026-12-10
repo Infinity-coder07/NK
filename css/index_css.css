@@ -21,7 +21,7 @@ body {
 /* ############################# LOADING SCREEN ################################## */
 
 
-#loading{
+#loading {
   position: fixed;
   top: 0;
   left: 0;
@@ -35,7 +35,7 @@ body {
   align-items: center;
 }
 
-/* From Uiverse.io by andrew-manzyk */ 
+/* From Uiverse.io by andrew-manzyk */
 .loader {
   --main-size: 5em;
   --text-color: #ffffff;
@@ -136,88 +136,72 @@ body {
 }
 
 .loader .text:nth-child(1) span {
-  background: linear-gradient(
-    to right,
-    var(--text-color) 4%,
-    var(--shadow-color) 7%
-  );
+  background: linear-gradient(to right,
+      var(--text-color) 4%,
+      var(--shadow-color) 7%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(2) span {
-  background: linear-gradient(
-    to right,
-    var(--text-color) 9%,
-    var(--shadow-color) 13%
-  );
+  background: linear-gradient(to right,
+      var(--text-color) 9%,
+      var(--shadow-color) 13%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(3) span {
-  background: linear-gradient(
-    to right,
-    var(--text-color) 15%,
-    var(--shadow-color) 18%
-  );
+  background: linear-gradient(to right,
+      var(--text-color) 15%,
+      var(--shadow-color) 18%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(4) span {
-  background: linear-gradient(
-    to right,
-    var(--text-color) 20%,
-    var(--shadow-color) 23%
-  );
+  background: linear-gradient(to right,
+      var(--text-color) 20%,
+      var(--shadow-color) 23%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(6) span {
-  background: linear-gradient(
-    to right,
-    var(--shadow-color) 29%,
-    var(--text-color) 32%
-  );
+  background: linear-gradient(to right,
+      var(--shadow-color) 29%,
+      var(--text-color) 32%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(7) span {
-  background: linear-gradient(
-    to right,
-    var(--shadow-color) 34%,
-    var(--text-color) 37%
-  );
+  background: linear-gradient(to right,
+      var(--shadow-color) 34%,
+      var(--text-color) 37%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(8) span {
-  background: linear-gradient(
-    to right,
-    var(--shadow-color) 39%,
-    var(--text-color) 42%
-  );
+  background: linear-gradient(to right,
+      var(--shadow-color) 39%,
+      var(--text-color) 42%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
 }
 
 .loader .text:nth-child(9) span {
-  background: linear-gradient(
-    to right,
-    var(--shadow-color) 45%,
-    var(--text-color) 48%
-  );
+  background: linear-gradient(to right,
+      var(--shadow-color) 45%,
+      var(--text-color) 48%);
   background-size: 200% auto;
   background-clip: text;
   color: transparent;
@@ -259,9 +243,11 @@ body {
   0% {
     transform: translateX(-90%);
   }
+
   50% {
     transform: translateX(90%);
   }
+
   100% {
     transform: translateX(-90%);
   }
@@ -271,6 +257,7 @@ body {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
@@ -280,6 +267,7 @@ body {
   0% {
     background-position: -98% 0;
   }
+
   100% {
     background-position: 102% 0;
   }
@@ -325,6 +313,7 @@ body {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }
@@ -335,6 +324,7 @@ body {
   height: 100%;
   animation: rotate 30s linear infinite alternate-reverse;
 }
+
 .img2 img {
   width: 100%;
   height: 100%;
@@ -346,51 +336,53 @@ body {
 /*############################ TITLE ##################################*/
 
 
-.title{
-    display: flex;
-    padding-top: 40px;
-    padding-left: 20px;
-    width: 100%;
-    height: max-content;
-    
+.title {
+  display: flex;
+  padding-top: 40px;
+  padding-left: 20px;
+  width: 100%;
+  height: max-content;
+
 }
 
-.title .text-box{
-    width: max-content;
-    display: flex;
-    flex-direction: column;
-    align-items: end;
+.title .text-box {
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
 }
 
-.title h1{
-    color: rgb(0, 0, 0);
-    font-size: 2.8rem;
-    font-family: kalam;
+.title h1 {
+  color: rgb(0, 0, 0);
+  font-size: 2.8rem;
+  font-family: kalam;
 }
 
-.title span{
+.title span {
   margin-top: -15px;
-    font-family: atma;
-    /* font-size: ; */
+  font-family: atma;
+  /* font-size: ; */
 }
 
 
 /* ############################  INTRO   ################################# */
 
-.intro{
-    margin-top: -5px;
-    padding: 25px;
-}
-.intro p{
-    /* padding: 25px; */
-    font-size: 1.15rem;
+.intro {
+  margin-top: -5px;
+  padding: 25px;
 }
 
-.bengali-p{
-  /* text-align: center; */
-    font-family: mina , sans-serif;
+.intro p {
+  /* padding: 25px; */
+  font-size: 1.15rem;
 }
-.bengali-p:nth-child(2){
+
+.bengali-p {
+  /* text-align: center; */
+  font-family: mina, sans-serif;
+}
+
+.bengali-p:nth-child(2) {
   text-align: right;
 }
 
@@ -398,24 +390,74 @@ body {
 
 
 
-.images{
-    width: 100%;
-    padding: 25px;
+.images {
+  width: 100%;
+  padding: 25px;
 
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 
-.img{
-    width: 100%;
-    max-width: 700px;
+.img {
+  width: 100%;
+  max-width:600px;
 }
 
 .img img{
-    width: 100%;
-    border-radius: 8px;
+  width:100%
+}
+
+/* ###############################  CAROUSELS #################################### */
+
+.carousels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  padding: 20px 0;
+  overflow: hidden;
+}
+
+.carousel {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel .img {
+  flex: 0 0 clamp(293px, 45.33vw, 380px);
+  max-width: none;
+  height: clamp(220px, 34vw, 285px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.carousel .img.is-portrait {
+  flex-basis: clamp(157px, 24.29vw, 204px);
+  aspect-ratio: 5 / 7;
+}
+
+.carousel .img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  border: #000000ab 1px solid;
+  box-shadow: 0px 0px 10px 1px #000000ab,
+              0px 0px 20px 1px #000000ab;
 }
 
 
@@ -423,37 +465,42 @@ body {
 
 /* #################### Break ############################ */
 
-.hr{
+.hr {
   margin-top: 20px;
-    margin-bottom: 20px;
-    background-color:rgba(49, 49, 49, 0.659);
-    width: 90%;
-    height: 3px;
-    margin-left: 5%;
+  margin-bottom: 20px;
+  background-color: rgba(49, 49, 49, 0.659);
+  width: 90%;
+  height: 3px;
+  margin-left: 5%;
 }
 
 
-.text-break{
-   width: 100%;
-    padding: 25px;
+.text-break {
+  width: 100%;
+  padding: 25px;
 
-    display: flex;
-    flex-direction: column;
-    gap: 10px; 
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
+.text-break .img img{
+  border:none;
+  box-shadow: none;
+}
+  
 
 /* ################## LINK ######################### */
 
 .links {
 
-    margin-top: 50px;
-    width: 100%;
-    padding: 25px;
+  margin-top: 50px;
+  width: 100%;
+  padding: 25px;
 
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 
@@ -517,14 +564,17 @@ body {
   25% {
     opacity: 1;
   }
+
   33.3% {
     opacity: 1;
     transform: translateY(2.28rem) scale(1);
   }
+
   66.6% {
     opacity: 1;
     transform: translateY(3.12rem) scale(1);
   }
+
   100% {
     opacity: 0;
     transform: translateY(4.8rem) scale(0.5);
@@ -534,37 +584,38 @@ body {
 
 /* ############################## LINK BTN ######################### */
 
-.socials{
+.socials {
   padding: 25px;
 }
 
-.socials .text{
+.socials .text {
   font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
 }
 
-.btns{
+.btns {
   display: flex;
   margin-top: 30px;
   justify-content: space-around;
 }
 
-.link-btn{
-width: 40px;
+.link-btn {
+  width: 40px;
 }
-.link-btn img{
-width: 100%;
+
+.link-btn img {
+  width: 100%;
 }
 
 /* ############################### FOOTER ########################################### */
 
 
-.footer{
+.footer {
   padding: 25px;
 
- padding-bottom: 30vh;
+  padding-bottom: 30vh;
 }
 
-.footer-text{
+.footer-text {
   font-family: Londrina Outline;
   text-align: center;
   font-size: 3rem;
@@ -572,33 +623,33 @@ width: 100%;
 }
 
 
-.footer-img{
+.footer-img {
   width: 90vw;
   margin: auto;
   margin-bottom: 10px;
 }
 
-.footer-img img{
+.footer-img img {
   width: 100%;
 }
 
 
 
 
-.footer p{
+.footer p {
   font-family: monospace;
   font-size: 0.9rem;
   font-weight: 100;
 }
 
-footer{
+footer {
   margin-top: 20px;
   text-align: center;
 }
 
-footer p:first-child{
+footer p:first-child {
   display: flex;
-  gap:30px;
+  gap: 30px;
   justify-content: center;
 }
 
@@ -609,154 +660,154 @@ footer p:first-child{
 
 
 @media screen and (min-width:750px) {
-    body {
-        aspect-ratio: auto;
-        height: auto;
-        min-height: 100vh;
-        width: 100%;
-        overflow-x: hidden;
-    }
+  body {
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+  }
 
-    .title {
-        justify-content: center;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 60px 40px 0;
-    }
+  .title {
+    justify-content: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 60px 40px 0;
+  }
 
-    .title h1 {
-        font-size: clamp(3rem, 6vw, 5.5rem);
-    }
+  .title h1 {
+    font-size: clamp(3rem, 6vw, 5.5rem);
+  }
 
-    .title span {
-        font-size: 1.25rem;
-    }
+  .title span {
+    font-size: 1.25rem;
+  }
 
-    .intro {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 24px 40px 36px;
-    }
+  .intro {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 40px 36px;
+  }
 
-    .intro .bengali-p {
-        font-size: clamp(2rem, 3vw, 3rem);
-        line-height: 1.5;
-    }
+  .intro .bengali-p {
+    font-size: clamp(2rem, 3vw, 3rem);
+    line-height: 1.5;
+  }
 
-    .images {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 24px;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 20px;
-        align-items: center;
-    }
+  .images {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    align-items: center;
+  }
 
-    .images .img {
-        max-width: none;
-        overflow: hidden;
-        border-radius: 8px;
-    }
+  .images .img {
+    max-width: none;
+    overflow: hidden;
+    border-radius: 8px;
+  }
 
-    .images .img:hover {
-        transform: scale(1.1) translateY(-5px);
-        transition: all 0.3s ease-in-out;
-    }
+  .images .img:hover {
+    transform: scale(1.1) translateY(-5px);
+    transition: all 0.3s ease-in-out;
+  }
 
-    .images .img img {
-        display: block;
-        width: 100%;
-        aspect-ratio: 4 / 3;
-        object-fit: cover;
-    }
+  .images .img img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
 
-    body .hr {
-        max-width: 1120px;
-        width: calc(100% - 80px);
-        margin: 40px auto;
-    }
+  body .hr {
+    max-width: 1120px;
+    width: calc(100% - 80px);
+    margin: 40px auto;
+  }
 
-    body .text-break {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 60px;
-        align-items: center;
-        gap: 30px;
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 16px 40px;
-    }
+  body .text-break {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 60px;
+    align-items: center;
+    gap: 30px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px 40px;
+  }
 
-    .text-break .img {
-        max-width: none;
-    }
+  .text-break .img {
+    max-width: none;
+  }
 
-    .text-break .img img {
-        display: block;
-    }
+  .text-break .img img {
+    display: block;
+  }
 
-    .text-break .container {
-        width: auto;
-        margin-top: 0;
-    }
+  .text-break .container {
+    width: auto;
+    margin-top: 0;
+  }
 
-    body .links {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 50px;
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 20px 40px;
-    }
+  body .links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 50px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 40px;
+  }
 
-    .links .img {
-        max-width: none;
-        overflow: hidden;
-        border-radius: 8px;
-    }
+  .links .img {
+    max-width: none;
+    overflow: hidden;
+    border-radius: 8px;
+  }
 
-    .links .img:hover {
-        transform: scale(1.02) translateY(-5px);
-        transition: all 0.3s ease-in-out;
-    }
+  .links .img:hover {
+    transform: scale(1.02) translateY(-5px);
+    transition: all 0.3s ease-in-out;
+  }
 
-    .links .img img {
-        display: block;
-    }
+  .links .img img {
+    display: block;
+  }
 
-    body .socials {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 30px 40px;
-    }
+  body .socials {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 40px;
+  }
 
-    .socials .text {
-        text-align: center;
-        font-size: 1.25rem;
-    }
+  .socials .text {
+    text-align: center;
+    font-size: 1.25rem;
+  }
 
-    .socials .btns {
-        justify-content: center;
-        gap: 60px;
-    }
+  .socials .btns {
+    justify-content: center;
+    gap: 60px;
+  }
 
-    .socials .link-btn {
-        width: 52px;
-    }
+  .socials .link-btn {
+    width: 52px;
+  }
 
-    body .footer {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 35px 40px 70px;
-    }
+  body .footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 35px 40px 70px;
+  }
 
-    .footer .footer-img {
-        width: min(40%, 360px);
-        margin-bottom: 20px;
-    }
+  .footer .footer-img {
+    width: min(40%, 360px);
+    margin-bottom: 20px;
+  }
 
-    body .footer p {
-        font-size: 1rem;
-    }
+  body .footer p {
+    font-size: 1rem;
+  }
 
 }
