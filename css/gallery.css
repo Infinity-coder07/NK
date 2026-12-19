@@ -1,96 +1,445 @@
-* {
-  box-sizing: border-box;
+/* 01 — Theme and base styles
+   Change these variables to adjust the entire mobile experience. */
+:root {
+  color-scheme: dark;
+  --bg: #0b101b;
+  --panel: #141d2c;
+  --panel-light: #1c293c;
+  --text: #f3f6fa;
+  --muted: #aebbd0;
+  --line: rgba(172, 196, 226, .18);
+  --blue: #80bfff;
+  --pink: #e49bb8;
+  --gold: #f3ce80;
+  --radius: 18px;
 }
 
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; }
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #0f172a;
-  color: #f1f5f9;
   min-height: 100vh;
+  color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:
+    linear-gradient(rgba(142, 171, 211, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(142, 171, 211, .045) 1px, transparent 1px),
+    radial-gradient(ellipse at 8% 65%, rgba(44, 105, 158, .28), transparent 44%),
+    radial-gradient(ellipse at 95% 12%, rgba(177, 85, 123, .16), transparent 35%),
+    var(--bg);
+  background-size: 38px 38px, 38px 38px, auto, auto, auto;
+  background-attachment: fixed;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible, .picker-label:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
 }
 
-header {
-  text-align: center;
-  padding: 48px 20px 24px;
+/* 02 — Phone-sized page frame
+   The layout stays narrow even when opened on a larger screen. */
+.page-shell {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 16px
+    calc(94px + env(safe-area-inset-bottom));
 }
 
-header h1 {
-  font-size: clamp(36px, 6vw, 64px);
-  margin: 0;
-  color: #c67cf8;
+/* 03 — Brand header */
+.page-header { padding: 12px 0 24px; }
+.eyebrow, .section-kicker {
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 750;
+  letter-spacing: .11em;
 }
-
-header p {
-  color: #94a3b8;
-  font-size: 17px;
-}
-
-nav {
+.eyebrow {
   display: flex;
-  justify-content: center;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+}
+.eyebrow-line {
+  width: 34px;
+  height: 2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--blue), var(--pink));
+}
+h1, h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(38px, 11vw, 55px);
+  line-height: 1.04;
+}
+.page-description, .section-intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* 04 — Section headings */
+.section-heading {
+  margin-bottom: 18px;
   padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(125deg, rgba(37, 59, 84, .85), rgba(24, 30, 45, .92));
 }
-
-button {
-  cursor: pointer;
-  border: none;
-  border-radius: 12px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: bold;
-  background: #ba3aed;
-  color: white;
-  transition: background 0.2s;
+.section-kicker { margin: 0 0 6px; color: var(--blue); }
+.gallery-quote {
+  margin: 0;
+  color: var(--gold);
+  font-family: "Noto Serif Bengali", "Nirmala UI", "Vrinda", Georgia, serif;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: normal;
 }
+.gallery-quote span { display: block; }
+.gallery-quote span:first-child { text-align: left; }
+.gallery-quote span + span { margin-top: 6px; text-align: right; }
+h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
+.section-intro { font-size: 14px; }
 
-button:hover {
-  background: #6d28d9;
-}
-
-main {
-  width: min(900px, 92%);
-  margin: 24px auto;
-}
-
-section {
-  background: #1e293b;
-  padding: 28px;
-  border-radius: 20px;
-  border: 1px solid #334155;
-}
-
-h2 {
-  margin-top: 0;
-}
-
-input[type="file"] {
-  display: block;
-  width: 100%;
-  padding: 18px;
-  margin: 20px 0;
-  border: 2px dashed #64748b;
-  border-radius: 12px;
-  color: #cbd5e1;
-}
-
-#uploadStatus {
-  color: #cbd5e1;
-}
-
+/* 05 — Gallery tiles
+   The existing script creates one article and one button per media item. */
 #gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-
-#gallery img,
-#gallery video {
+#gallery article {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+}
+#gallery article > button {
+  position: relative;
+  display: block;
+  overflow: hidden;
   width: 100%;
-  border-radius: 12px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #284662, #263148 65%, #533748);
+  color: var(--text);
+  text-align: left;
+}
+#gallery article > button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 34px;
+  height: 28px;
+  opacity: .55;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 28' fill='none' stroke='%23d9eaff' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='2' y='2' width='32' height='24' rx='4'/%3E%3Ccircle cx='12' cy='10' r='3'/%3E%3Cpath d='m4 23 9-8 5 4 6-7 10 11'/%3E%3C/svg%3E");
+}
+#gallery article > button:has(img:not([hidden]))::before { display: none; }
+#gallery article img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100%;
+  object-fit: cover;
+}
+#gallery article button span {
+  position: absolute;
+  z-index: 1;
+  left: 6px;
+  bottom: 6px;
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: rgba(10, 17, 29, .78);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 650;
 }
 
-[hidden] {
-  display: none !important;
+/* 06 — Gallery loading and pagination */
+.gallery-status {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.gallery-status:empty { display: none; }
+.gallery-status.is-loading::after {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #24344a, var(--blue), var(--pink), #24344a);
+  background-size: 200% 100%;
+  animation: loading-bar 1.3s linear infinite;
+}
+@keyframes loading-bar { to { background-position: -200% 0; } }
+#watchSection > button {
+  display: block;
+  margin: 16px auto 0;
+  padding: 10px 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--text);
+  background: var(--panel-light);
+}
+
+/* 07 — Contribution panel and large file-selection icon */
+.upload-panel {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.file-picker { position: relative; }
+.picker-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  border: 1px dashed rgba(128, 191, 255, .55);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(56, 99, 141, .22), rgba(93, 54, 84, .15));
+  text-align: center;
+  cursor: pointer;
+}
+.file-picker:focus-within .picker-label {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.picker-icon {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(128, 191, 255, .35);
+  border-radius: 24px;
+  color: var(--blue);
+  background: rgba(64, 115, 170, .2);
+}
+.picker-icon svg { width: 48px; height: 48px; }
+.picker-label strong { font-size: 18px; }
+.picker-label > span:last-child, .file-limit {
+  color: var(--muted);
+  font-size: 13px;
+}
+/* Keep the native input available to keyboards and screen readers. */
+#mediaFile {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.file-limit { margin: 12px 0; }
+.submit-button {
+  width: 100%;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 12px;
+  color: #0b1728;
+  background: linear-gradient(100deg, #98caff, #bdacfa);
+  font-weight: 750;
+}
+#uploadStatus { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+/* 08 — Upload queue and compact remove controls */
+.file-picker ul { padding: 0; margin: 10px 0 0; list-style: none; }
+.file-picker ul:empty { display: none; }
+.file-picker li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.file-picker li span { overflow-wrap: anywhere; }
+.file-picker li progress { grid-row: 2; grid-column: 1 / -1; }
+.file-picker li button {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--pink);
+  background: transparent;
+  font-size: 11px;
+}
+progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 8px;
+  accent-color: var(--blue);
+}
+
+/* 09 — Fixed bottom navigation */
+.bottom-nav {
+  position: fixed;
+  z-index: 5;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: min(100%, 560px);
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: rgba(15, 22, 35, .96);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(16px);
+}
+.bottom-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.bottom-nav svg { width: 22px; height: 22px; }
+.bottom-nav button[aria-pressed="true"] {
+  border-color: rgba(128, 191, 255, .25);
+  color: var(--blue);
+  background: rgba(69, 117, 172, .18);
+}
+
+/* 10 — Full-screen viewer
+   Media can be zoomed and scrolled without moving the gallery behind it. */
+body.viewer-open { overflow: hidden; }
+.media-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  background: rgba(0, 0, 0, .38);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+.media-viewer[open] { display: flex; }
+.media-viewer::backdrop {
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(18px);
+}
+.viewer-stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.viewer-stage .viewer-media {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.viewer-stage img.viewer-media {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  cursor: zoom-in;
+}
+.viewer-stage:has(img) { display: block; }
+.viewer-stage.is-zoomed { display: block; }
+.viewer-stage.is-zoomed .viewer-media {
+  max-width: none;
+  max-height: none;
+  height: auto;
+  cursor: zoom-out;
+}
+.viewer-notice {
+  position: absolute;
+  z-index: 1;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .72);
+  color: white;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Viewer actions — Floating controls over the media. */
+.viewer-actions {
+  position: absolute;
+  z-index: 1;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.viewer-actions .viewer-download,
+.viewer-actions button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 24px;
+  color: white;
+  background: rgba(0, 0, 0, .56);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.viewer-actions .viewer-close {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+}
+.viewer-actions button:focus-visible, .viewer-stage img:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* 11 — Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .gallery-status.is-loading::after { animation: none; }
 }

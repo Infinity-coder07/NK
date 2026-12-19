@@ -98,21 +98,165 @@ async function pumpThumbs() {
 }
 
 const viewer = document.createElement("dialog");
+viewer.className = "media-viewer";
+const viewerActions = document.createElement("div");
+viewerActions.className = "viewer-actions";
+const downloadViewer = document.createElement("button");
+downloadViewer.type = "button";
+downloadViewer.className = "viewer-download";
+downloadViewer.textContent = "Download";
 const closeViewer = document.createElement("button");
-closeViewer.textContent = "Close";
+closeViewer.type = "button";
+closeViewer.className = "viewer-close";
+closeViewer.textContent = "X";
+closeViewer.setAttribute("aria-label", "Close viewer");
 const player = document.createElement("div");
-viewer.append(closeViewer, player);
+player.className = "viewer-stage";
+const viewerNotice = document.createElement("p");
+viewerNotice.className = "viewer-notice";
+viewerNotice.setAttribute("role", "status");
+viewerNotice.hidden = true;
+viewerActions.append(downloadViewer, closeViewer);
+viewer.append(viewerActions, player, viewerNotice);
 document.body.append(viewer);
 closeViewer.onclick = () => viewer.close();
-viewer.addEventListener("close", () => player.replaceChildren());
-function openMedia(file) {
-  const frame = document.createElement("iframe");
-  frame.src = "https://drive.google.com/file/d/" + encodeURIComponent(file.id) + "/preview";
-  frame.title = file.name;
-  frame.allowFullscreen = true;
-  frame.style.width = "min(80vw, 960px)";
-  frame.style.height = "min(70vh, 600px)";
-  player.replaceChildren(frame);
+let zoomed = false;
+let currentFile = null;
+let downloadController = null;
+let pendingImage = null;
+function showViewerNotice(message) {
+  viewerNotice.textContent = message;
+  viewerNotice.hidden = !message;
+}
+function mediaSource(file) {
+  return file.downloadUrl ||
+    "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(file.id);
+}
+function setViewerZoom(enabled) {
+  const image = player.querySelector("img");
+  if (!image || !image.naturalWidth) return;
+  zoomed = enabled;
+  player.classList.toggle("is-zoomed", enabled);
+  if (enabled) {
+    image.style.width = Math.max(image.naturalWidth, player.clientWidth * 2) + "px";
+    requestAnimationFrame(() => {
+      player.scrollLeft = (player.scrollWidth - player.clientWidth) / 2;
+      player.scrollTop = (player.scrollHeight - player.clientHeight) / 2;
+    });
+  } else {
+    image.style.width = "";
+    player.scrollTo(0, 0);
+  }
+}
+// Download only file content returned to the browser. Never navigate to a
+// sign-in page or save an HTML response as if it were a photo or video.
+downloadViewer.onclick = async () => {
+  if (!currentFile || downloadController) return;
+  const file = currentFile;
+  downloadController = new AbortController();
+  downloadViewer.disabled = true;
+  showViewerNotice("Downloading...");
+  try {
+    const response = await fetch(mediaSource(file), {
+      credentials: "omit", signal: downloadController.signal
+    });
+    const type = (response.headers.get("content-type") || "").toLowerCase();
+    const isMedia = type.startsWith("image/") || type.startsWith("video/") ||
+      type.startsWith("application/octet-stream");
+    if (!response.ok || !isMedia) {
+      throw new Error("File content is unavailable");
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name || "media";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showViewerNotice("Download started.");
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      showViewerNotice("Download unavailable from this browser.");
+    }
+  } finally {
+    downloadController = null;
+    downloadViewer.disabled = false;
+  }
+};
+viewer.addEventListener("close", () => {
+  if (downloadController) downloadController.abort();
+  if (pendingImage) {
+    pendingImage.onload = null;
+    pendingImage.onerror = null;
+    pendingImage.src = "";
+    pendingImage = null;
+  }
+  const video = player.querySelector("video");
+  if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+  player.replaceChildren();
+  player.classList.remove("is-zoomed");
+  document.body.classList.remove("viewer-open");
+  zoomed = false;
+  currentFile = null;
+  showViewerNotice("");
+});
+function openMedia(file, thumbnail) {
+  viewer.setAttribute("aria-label", "Media viewer");
+  currentFile = file;
+  const source = mediaSource(file);
+  showViewerNotice("");
+  const isVideo = file.mimeType.startsWith("video/");
+  zoomed = false;
+  player.classList.remove("is-zoomed");
+  const media = document.createElement(isVideo ? "video" : "img");
+  media.className = "viewer-media";
+  if (isVideo) {
+    media.controls = true;
+    media.playsInline = true;
+    media.preload = "metadata";
+    if (thumbnail) media.poster = thumbnail;
+    media.onerror = () => showViewerNotice("Video preview unavailable.");
+    media.src = source;
+  } else {
+    media.alt = "Opened photo";
+    media.tabIndex = 0;
+    media.setAttribute("role", "button");
+    media.setAttribute("aria-label", "Toggle photo size");
+    media.onclick = () => setViewerZoom(!zoomed);
+    media.onkeydown = event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setViewerZoom(!zoomed);
+      }
+    };
+    if (thumbnail) media.src = thumbnail;
+    const full = new Image();
+    pendingImage = full;
+    full.onload = () => {
+      if (!player.contains(media)) return;
+      media.src = source;
+      showViewerNotice("");
+    };
+    full.onerror = async () => {
+      if (!player.contains(media)) return;
+      if (!media.getAttribute("src")) {
+        try {
+          const data = await apiGet({action: "thumbs", ids: file.id});
+          if (player.contains(media) && data.thumbs[file.id]) media.src = data.thumbs[file.id];
+        } catch (error) { /* The thumbnail may be unavailable too. */ }
+      }
+      if (player.contains(media)) {
+        showViewerNotice(media.getAttribute("src")
+          ? "Showing a thumbnail. Full-resolution preview is unavailable."
+          : "Photo preview unavailable.");
+      }
+    };
+    full.src = source;
+  }
+  player.replaceChildren(media);
+  document.body.classList.add("viewer-open");
   viewer.showModal();
 }
 
@@ -120,6 +264,7 @@ function addCard(file) {
   const card = document.createElement("article");
   const open = document.createElement("button");
   open.type = "button";
+  open.setAttribute("aria-label", file.mimeType.startsWith("video/") ? "Open video" : "Open photo");
   const img = document.createElement("img");
   img.alt = "";
   img.dataset.fileId = file.id;
@@ -131,10 +276,8 @@ function addCard(file) {
   const label = document.createElement("span");
   label.textContent = file.mimeType.startsWith("video/") ? "Video" : "Photo";
   open.append(img, label);
-  open.onclick = () => openMedia(file);
-  const title = document.createElement("p");
-  title.textContent = file.name;
-  card.append(open, title);
+  open.onclick = () => openMedia(file, img.getAttribute("src") || "");
+  card.append(open);
   gallery.append(card);
   if (observer) observer.observe(open);
   else { pendingThumbs.set(file.id, img); pumpThumbs(); }

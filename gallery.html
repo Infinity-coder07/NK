@@ -2,42 +2,101 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Media Hub</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b101b">
+  <title>Nandankanana | Media Collection</title>
   <link rel="stylesheet" href="css/gallery.css">
 </head>
 <body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div class="eyebrow"><span class="eyebrow-line"></span> MEDIA COLLECTION</div>
+      <h1>Nandankanana</h1>
+      <p class="page-description">A collection of photographs and videos, brought together for viewing and preservation.</p>
+    </header>
 
-  <header>
-    <h1>Media Hub</h1>
-    <p>Share and explore photos and videos.</p>
-  </header>
+    <main>
+      <section id="watchSection" aria-label="Media gallery">
+        <div class="section-heading">
+          <p class="gallery-quote" lang="bn">
+            <span>সাদা কাগজ মূল্যহীন, গুরুত্ব বাড়ে লেখায় ;</span>
+            <span>সম্পর্ক তো প্রাণহীন, প্রাধান্য আন্তরিকতায়।</span>
+          </p>
+        </div>
+        <div id="gallery"></div>
+      </section>
 
-  <nav>
-    <button id="uploadTab">Upload</button>
-    <button id="watchTab">Watch</button>
+      <section id="uploadSection" hidden aria-labelledby="uploadHeading">
+        <div class="section-heading">
+          <p class="section-kicker">ADD TO THE COLLECTION</p>
+          <h2 id="uploadHeading">Contribute Media</h2>
+          <p class="section-intro">Submit photographs and videos to the Nandankanana collection.</p>
+        </div>
+
+        <div class="upload-panel">
+          <div class="file-picker">
+            <label class="picker-label" for="mediaFile">
+              <span class="picker-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M24 32V8m-9 9 9-9 9 9M9 30v8a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-8"/>
+                </svg>
+              </span>
+              <strong>Select media files</strong>
+              <span>Choose one or more photos or videos</span>
+            </label>
+            <input type="file" id="mediaFile" accept="image/*,video/*" multiple>
+          </div>
+          <p class="file-limit">Maximum file size · 300 MiB per file</p>
+          <button class="submit-button" id="uploadButton" type="button">Submit media</button>
+          <p id="uploadStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Media navigation">
+    <button id="watchTab" type="button" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/>
+        <rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>
+      </svg>
+      <span>Gallery</span>
+    </button>
+    <button id="uploadTab" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/>
+      </svg>
+      <span>Contribute</span>
+    </button>
   </nav>
 
-  <main>
-    <section id="uploadSection">
-      <h2>Upload Media</h2>
-
-      <input
-        type="file"
-        id="mediaFile"
-        accept="image/*,video/*"
-      >
-
-      <button id="uploadButton">Upload</button>
-      <p id="uploadStatus"></p>
-    </section>
-
-    <section id="watchSection" hidden>
-      <h2>Media Gallery</h2>
-      <div id="gallery"></div>
-    </section>
-  </main>
-
   <script src="js/gallery.js"></script>
+  <script>
+    // Connect the existing gallery script to the mobile navigation and loading bar.
+    (() => {
+      const galleryTab = document.getElementById("watchTab");
+      const contributeTab = document.getElementById("uploadTab");
+      const gallery = document.getElementById("gallery");
+      const message = gallery.previousElementSibling;
+      message.classList.add("gallery-status");
+      message.setAttribute("role", "status");
+      message.setAttribute("aria-live", "polite");
+      const updateLoading = () => {
+        message.classList.toggle("is-loading", message.textContent.startsWith("Loading"));
+      };
+      new MutationObserver(updateLoading).observe(message, {
+        childList: true, characterData: true, subtree: true
+      });
+      const select = (galleryActive) => {
+        galleryTab.setAttribute("aria-pressed", String(galleryActive));
+        contributeTab.setAttribute("aria-pressed", String(!galleryActive));
+      };
+      galleryTab.addEventListener("click", () => select(true));
+      contributeTab.addEventListener("click", () => select(false));
+      select(true);
+      showTab(true);
+      updateLoading();
+    })();
+  </script>
 </body>
 </html>
