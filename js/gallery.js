@@ -14,6 +14,8 @@ let uploading = false;
 
 input.multiple = true;
 const queueList = document.createElement("ul");
+queueList.className = "upload-queue";
+queueList.setAttribute("aria-label", "Selected files");
 input.after(queueList);
 const overall = document.createElement("progress");
 overall.max = 1;
@@ -29,7 +31,7 @@ let galleryStarted = false;
 let galleryBusy = false;
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-const mib = bytes => (bytes / 1048576).toFixed(1) + " MiB";
+const megabytes = bytes => (bytes / 1000000).toFixed(1) + " MB";
 
 async function apiGet(params) {
   const url = new URL(API_URL);
@@ -64,19 +66,65 @@ $("uploadTab").addEventListener("click", () => showTab(false));
 $("watchTab").addEventListener("click", () => showTab(true));
 more.addEventListener("click", () => loadPage(false));
 
-// Request small thumbnails near the viewport; load the Drive player only on open.
+// Load the first four thumbnails independently so each can appear immediately.
 const pendingThumbs = new Map();
+const thumbRequests = new Map();
+const thumbMemory = new Map();
 let thumbBusy = false;
+function cachedThumb(id) {
+  if (thumbMemory.has(id)) return thumbMemory.get(id);
+  try {
+    const item = JSON.parse(sessionStorage.getItem("nk-thumb:" + id) || "null");
+    if (item && Date.now() - item.time < 21600000) {
+      thumbMemory.set(id, item.src);
+      return item.src;
+    }
+  } catch (error) { /* Storage can be unavailable. */ }
+  return "";
+}
+function rememberThumb(id, src) {
+  thumbMemory.set(id, src);
+  if (src.length > 150000) return;
+  try {
+    sessionStorage.setItem("nk-thumb:" + id, JSON.stringify({time: Date.now(), src}));
+  } catch (error) { /* Continue with the in-memory cache. */ }
+}
+function requestThumbs(batch) {
+  const task = apiGet({action: "thumbs", ids: batch.map(([id]) => id).join(",")})
+    .then(data => {
+      for (const [id, img] of batch) {
+        if (data.thumbs[id]) {
+          rememberThumb(id, data.thumbs[id]);
+          img.src = data.thumbs[id];
+        }
+      }
+    }).catch(() => {}).finally(() => {
+      batch.forEach(([id]) => thumbRequests.delete(id));
+    });
+  batch.forEach(([id]) => thumbRequests.set(id, task));
+  return task;
+}
+function queueThumb(id, img, priority = false) {
+  const cached = cachedThumb(id);
+  if (cached) { img.src = cached; return; }
+  if (thumbRequests.has(id)) return;
+  if (priority) {
+    pendingThumbs.delete(id);
+    requestThumbs([[id, img]]);
+  } else {
+    pendingThumbs.set(id, img);
+  }
+}
 const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
     const img = entry.target.querySelector("img");
     const id = img.dataset.fileId;
     observer.unobserve(entry.target);
-    pendingThumbs.set(id, img);
+    queueThumb(id, img);
   }
   pumpThumbs();
-}, {rootMargin: "300px"}) : null;
+}, {rootMargin: "500px"}) : null;
 
 async function pumpThumbs() {
   if (thumbBusy) return;
@@ -85,30 +133,26 @@ async function pumpThumbs() {
     while (pendingThumbs.size) {
       const batch = Array.from(pendingThumbs.entries()).slice(0, 6);
       batch.forEach(([id]) => pendingThumbs.delete(id));
-      try {
-        const data = await apiGet({action: "thumbs", ids: batch.map(([id]) => id).join(",")});
-        for (const [id, img] of batch) {
-          if (data.thumbs[id]) img.src = data.thumbs[id];
-        }
-      } catch (error) {
-        // The labeled card remains usable if a thumbnail is unavailable.
-      }
+      const available = batch.filter(([id]) => !thumbRequests.has(id));
+      if (available.length) await requestThumbs(available);
     }
   } finally { thumbBusy = false; }
 }
 
 const viewer = document.createElement("dialog");
 viewer.className = "media-viewer";
+viewer.setAttribute("aria-label", "Media viewer");
 const viewerActions = document.createElement("div");
 viewerActions.className = "viewer-actions";
-const downloadViewer = document.createElement("button");
-downloadViewer.type = "button";
-downloadViewer.className = "viewer-download";
-downloadViewer.textContent = "Download";
+const driveViewer = document.createElement("a");
+driveViewer.className = "viewer-download";
+driveViewer.textContent = "Open in Drive";
+driveViewer.target = "_blank";
+driveViewer.rel = "noopener";
 const closeViewer = document.createElement("button");
 closeViewer.type = "button";
 closeViewer.className = "viewer-close";
-closeViewer.textContent = "X";
+
 closeViewer.setAttribute("aria-label", "Close viewer");
 const player = document.createElement("div");
 player.className = "viewer-stage";
@@ -116,14 +160,61 @@ const viewerNotice = document.createElement("p");
 viewerNotice.className = "viewer-notice";
 viewerNotice.setAttribute("role", "status");
 viewerNotice.hidden = true;
-viewerActions.append(downloadViewer, closeViewer);
-viewer.append(viewerActions, player, viewerNotice);
+const mediaEntries = [];
+const viewerNav = document.createElement("div");
+viewerNav.className = "viewer-navigation";
+function navigationButton(label, symbol, direction) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.className = direction < 0 ? "viewer-previous" : "viewer-next";
+  let revealOnly = false;
+  button.addEventListener("pointerdown", event => {
+    revealOnly = event.pointerType !== "mouse" && !viewer.classList.contains("controls-visible");
+  });
+  button.onclick = () => {
+    if (revealOnly) { revealOnly = false; showViewerControls(); return; }
+    navigateMedia(direction);
+  };
+  return button;
+}
+const previousMedia = navigationButton("Previous media", "‹", -1);
+const nextMedia = navigationButton("Next media", "›", 1);
+viewerNav.append(previousMedia, nextMedia);
+viewerActions.append(driveViewer, closeViewer);
+viewer.append(player, viewerNav, viewerActions, viewerNotice);
 document.body.append(viewer);
+closeViewer.autofocus = true;
 closeViewer.onclick = () => viewer.close();
-let zoomed = false;
+
+// Keep navigation available during interaction, then let it fade away.
+let controlsTimer;
+function showViewerControls() {
+  if (!viewer.open) return;
+  viewer.classList.add("controls-visible");
+  clearTimeout(controlsTimer);
+  controlsTimer = setTimeout(() => viewer.classList.remove("controls-visible"), 1700);
+}
+viewer.addEventListener("pointermove", event => {
+  if (event.pointerType === "mouse") showViewerControls();
+});
+viewer.addEventListener("pointerenter", event => {
+  if (event.pointerType === "mouse") showViewerControls();
+});
+viewer.addEventListener("pointerdown", showViewerControls);
+viewer.addEventListener("focusin", showViewerControls);
+
 let currentFile = null;
-let downloadController = null;
+let currentIndex = -1;
 let pendingImage = null;
+let photo = null;
+let scale = 1;
+let fitWidth = 0;
+let fitHeight = 0;
+let lastTap = null;
+const pointers = new Map();
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
 function showViewerNotice(message) {
   viewerNotice.textContent = message;
   viewerNotice.hidden = !message;
@@ -132,135 +223,177 @@ function mediaSource(file) {
   return file.downloadUrl ||
     "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(file.id);
 }
-function setViewerZoom(enabled) {
-  const image = player.querySelector("img");
-  if (!image || !image.naturalWidth) return;
-  zoomed = enabled;
-  player.classList.toggle("is-zoomed", enabled);
-  if (enabled) {
-    image.style.width = Math.max(image.naturalWidth, player.clientWidth * 2) + "px";
-    requestAnimationFrame(() => {
-      player.scrollLeft = (player.scrollWidth - player.clientWidth) / 2;
-      player.scrollTop = (player.scrollHeight - player.clientHeight) / 2;
-    });
+
+// Fit the whole photo inside the viewport, then center it on the canvas.
+function fitPhoto() {
+  if (!photo || !photo.naturalWidth || !player.clientWidth || !player.clientHeight) return;
+  const ratio = Math.min(player.clientWidth / photo.naturalWidth,
+    player.clientHeight / photo.naturalHeight);
+  fitWidth = photo.naturalWidth * ratio;
+  fitHeight = photo.naturalHeight * ratio;
+  scale = 1;
+  photo.style.width = fitWidth + "px";
+  photo.style.height = fitHeight + "px";
+  player.scrollTo(0, 0);
+}
+function scalePhoto(next, x, y) {
+  if (!photo || !fitWidth) return;
+  const before = photo.getBoundingClientRect();
+  const fx = clamp((x - before.left) / before.width, 0, 1);
+  const fy = clamp((y - before.top) / before.height, 0, 1);
+  scale = clamp(next, 1, 5);
+  photo.style.width = fitWidth * scale + "px";
+  photo.style.height = fitHeight * scale + "px";
+  const after = photo.getBoundingClientRect();
+  player.scrollLeft += after.left + fx * after.width - x;
+  player.scrollTop += after.top + fy * after.height - y;
+}
+function pointerPair() {
+  const [a, b] = Array.from(pointers.values());
+  if (!a || !b) return null;
+  return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+    distance: Math.hypot(a.x - b.x, a.y - b.y)};
+}
+player.addEventListener("pointerdown", event => {
+  if (!photo || (event.pointerType === "mouse" && event.button !== 0)) return;
+  event.preventDefault();
+  pointers.set(event.pointerId, {x: event.clientX, y: event.clientY,
+    startX: event.clientX, startY: event.clientY, moved: false});
+  if (pointers.size > 1) pointers.forEach(p => { p.moved = true; p.multi = true; });
+  player.setPointerCapture(event.pointerId);
+});
+player.addEventListener("pointermove", event => {
+  const point = pointers.get(event.pointerId);
+  if (!point || !photo) return;
+  event.preventDefault();
+  const before = pointerPair();
+  const dx = event.clientX - point.x;
+  const dy = event.clientY - point.y;
+  point.x = event.clientX;
+  point.y = event.clientY;
+  if (Math.hypot(point.x - point.startX, point.y - point.startY) > 6) point.moved = true;
+  const after = pointerPair();
+  if (before && after && before.distance > 0) {
+    scalePhoto(scale * after.distance / before.distance, before.x, before.y);
+    player.scrollLeft -= after.x - before.x;
+    player.scrollTop -= after.y - before.y;
+  } else if (scale > 1) {
+    player.scrollLeft -= dx;
+    player.scrollTop -= dy;
+  }
+});
+function endPointer(event, cancelled) {
+  const point = pointers.get(event.pointerId);
+  if (!point) return;
+  pointers.delete(event.pointerId);
+  const dx = event.clientX - point.startX;
+  const dy = event.clientY - point.startY;
+  if (!cancelled && !point.multi && !pointers.size && scale === 1 &&
+      Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    lastTap = null;
+    navigateMedia(dx < 0 ? 1 : -1);
+    return;
+  }
+  if (cancelled || point.moved || pointers.size) { lastTap = null; return; }
+  const now = Date.now();
+  if (lastTap && now - lastTap.time < 320 &&
+      Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30) {
+    scalePhoto(scale > 1 ? 1 : 2.5, event.clientX, event.clientY);
+    lastTap = null;
   } else {
-    image.style.width = "";
-    player.scrollTo(0, 0);
+    lastTap = {time: now, x: event.clientX, y: event.clientY};
   }
 }
-// Download only file content returned to the browser. Never navigate to a
-// sign-in page or save an HTML response as if it were a photo or video.
-downloadViewer.onclick = async () => {
-  if (!currentFile || downloadController) return;
-  const file = currentFile;
-  downloadController = new AbortController();
-  downloadViewer.disabled = true;
-  showViewerNotice("Downloading...");
-  try {
-    const response = await fetch(mediaSource(file), {
-      credentials: "omit", signal: downloadController.signal
-    });
-    const type = (response.headers.get("content-type") || "").toLowerCase();
-    const isMedia = type.startsWith("image/") || type.startsWith("video/") ||
-      type.startsWith("application/octet-stream");
-    if (!response.ok || !isMedia) {
-      throw new Error("File content is unavailable");
-    }
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name || "media";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    showViewerNotice("Download started.");
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      showViewerNotice("Download unavailable from this browser.");
-    }
-  } finally {
-    downloadController = null;
-    downloadViewer.disabled = false;
+player.addEventListener("pointerup", e => endPointer(e, false));
+player.addEventListener("pointercancel", e => endPointer(e, true));
+player.addEventListener("wheel", event => {
+  if (photo && event.ctrlKey) {
+    event.preventDefault();
+    scalePhoto(scale * Math.exp(-event.deltaY * .01), event.clientX, event.clientY);
   }
-};
-viewer.addEventListener("close", () => {
-  if (downloadController) downloadController.abort();
+}, {passive: false});
+window.addEventListener("resize", () => { if (viewer.open && photo) fitPhoto(); });
+
+// Drive opens in its own tab and handles access and downloads there.
+function clearMedia() {
   if (pendingImage) {
-    pendingImage.onload = null;
-    pendingImage.onerror = null;
+    pendingImage.onload = pendingImage.onerror = null;
     pendingImage.src = "";
     pendingImage = null;
   }
-  const video = player.querySelector("video");
-  if (video) { video.pause(); video.removeAttribute("src"); video.load(); }
+  photo = null;
+  pointers.clear();
+  lastTap = null;
+  scale = 1;
+  fitWidth = fitHeight = 0;
   player.replaceChildren();
-  player.classList.remove("is-zoomed");
+  player.className = "viewer-stage";
+  showViewerNotice("");
+}
+viewer.addEventListener("close", () => {
+  clearTimeout(controlsTimer);
+  viewer.classList.remove("controls-visible");
+  clearMedia();
   document.body.classList.remove("viewer-open");
-  zoomed = false;
   currentFile = null;
-  showViewerNotice("");
+  currentIndex = -1;
 });
+function navigateMedia(direction) {
+  const entry = mediaEntries[currentIndex + direction];
+  if (!entry) return;
+  openMedia(entry.file, entry.image.getAttribute("src") || "");
+}
 function openMedia(file, thumbnail) {
-  viewer.setAttribute("aria-label", "Media viewer");
+  clearMedia();
   currentFile = file;
-  const source = mediaSource(file);
-  showViewerNotice("");
-  const isVideo = file.mimeType.startsWith("video/");
-  zoomed = false;
-  player.classList.remove("is-zoomed");
-  const media = document.createElement(isVideo ? "video" : "img");
-  media.className = "viewer-media";
-  if (isVideo) {
-    media.controls = true;
-    media.playsInline = true;
-    media.preload = "metadata";
-    if (thumbnail) media.poster = thumbnail;
-    media.onerror = () => showViewerNotice("Video preview unavailable.");
-    media.src = source;
-  } else {
-    media.alt = "Opened photo";
-    media.tabIndex = 0;
-    media.setAttribute("role", "button");
-    media.setAttribute("aria-label", "Toggle photo size");
-    media.onclick = () => setViewerZoom(!zoomed);
-    media.onkeydown = event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        setViewerZoom(!zoomed);
-      }
-    };
-    if (thumbnail) media.src = thumbnail;
-    const full = new Image();
-    pendingImage = full;
-    full.onload = () => {
-      if (!player.contains(media)) return;
-      media.src = source;
-      showViewerNotice("");
-    };
-    full.onerror = async () => {
-      if (!player.contains(media)) return;
-      if (!media.getAttribute("src")) {
-        try {
-          const data = await apiGet({action: "thumbs", ids: file.id});
-          if (player.contains(media) && data.thumbs[file.id]) media.src = data.thumbs[file.id];
-        } catch (error) { /* The thumbnail may be unavailable too. */ }
-      }
-      if (player.contains(media)) {
-        showViewerNotice(media.getAttribute("src")
-          ? "Showing a thumbnail. Full-resolution preview is unavailable."
-          : "Photo preview unavailable.");
-      }
-    };
-    full.src = source;
-  }
-  player.replaceChildren(media);
+  currentIndex = mediaEntries.findIndex(entry => entry.file.id === file.id);
+  previousMedia.hidden = currentIndex <= 0;
+  nextMedia.hidden = currentIndex < 0 || currentIndex >= mediaEntries.length - 1;
+  driveViewer.href = "https://drive.google.com/file/d/" + encodeURIComponent(file.id) + "/view";
+  if (!viewer.open) viewer.showModal();
+  showViewerControls();
   document.body.classList.add("viewer-open");
-  viewer.showModal();
+  if (file.mimeType.startsWith("video/")) {
+    player.className = "viewer-stage has-video";
+    const preview = document.createElement("iframe");
+    preview.className = "drive-preview";
+    preview.title = "Video preview";
+    preview.allow = "autoplay; fullscreen";
+    preview.allowFullscreen = true;
+    preview.src = "https://drive.google.com/file/d/" + encodeURIComponent(file.id) + "/preview";
+    player.append(preview);
+    return;
+  }
+  player.className = "viewer-stage has-photo";
+  const canvas = document.createElement("div");
+  canvas.className = "viewer-canvas";
+  photo = document.createElement("img");
+  photo.className = "viewer-media";
+  photo.alt = "Opened photo";
+  photo.draggable = false;
+  photo.onload = () => requestAnimationFrame(fitPhoto);
+  canvas.append(photo);
+  player.append(canvas);
+  if (thumbnail) photo.src = thumbnail;
+  const full = new Image();
+  pendingImage = full;
+  const openedPhoto = photo;
+  full.onload = () => {
+    if (photo === openedPhoto) openedPhoto.src = full.src;
+  };
+  full.onerror = async () => {
+    if (photo !== openedPhoto || openedPhoto.getAttribute("src")) return;
+    try {
+      const data = await apiGet({action: "thumbs", ids: file.id});
+      if (photo === openedPhoto && data.thumbs[file.id]) openedPhoto.src = data.thumbs[file.id];
+    } catch (error) { /* Keep the viewer available. */ }
+    if (photo === openedPhoto && !openedPhoto.getAttribute("src")) showViewerNotice("Photo unavailable. Open in Drive to view it.");
+  };
+  full.src = mediaSource(file);
 }
 
 function addCard(file) {
+  const priority = gallery.children.length < 4;
   const card = document.createElement("article");
   const open = document.createElement("button");
   open.type = "button";
@@ -269,18 +402,25 @@ function addCard(file) {
   img.alt = "";
   img.dataset.fileId = file.id;
   img.style.width = "100%";
-  img.style.aspectRatio = "4 / 3";
+  img.style.aspectRatio = "1 / 1";
   img.style.objectFit = "cover";
   img.hidden = true;
   img.onload = () => { img.hidden = false; };
-  const label = document.createElement("span");
-  label.textContent = file.mimeType.startsWith("video/") ? "Video" : "Photo";
-  open.append(img, label);
+  open.append(img);
+  if (file.mimeType.startsWith("video/")) {
+    const label = document.createElement("span");
+    label.textContent = "Video";
+    open.append(label);
+  }
+  mediaEntries.push({file, image: img});
   open.onclick = () => openMedia(file, img.getAttribute("src") || "");
   card.append(open);
   gallery.append(card);
+  if (priority || !observer) {
+    queueThumb(file.id, img, priority);
+    if (!priority) pumpThumbs();
+  }
   if (observer) observer.observe(open);
-  else { pendingThumbs.set(file.id, img); pumpThumbs(); }
 }
 
 // Observe the visible button, since the image starts hidden.
@@ -291,6 +431,7 @@ async function loadPage(reset) {
   more.disabled = true;
   if (reset) {
     gallery.replaceChildren();
+    mediaEntries.length = 0;
     nextToken = "";
     galleryStarted = false;
   }
@@ -319,7 +460,7 @@ async function loadPage(reset) {
 input.addEventListener("change", () => {
   for (const file of input.files) {
     if (!/^(image|video)\//.test(file.type) || !file.size || file.size > MAX_BYTES) {
-      status.textContent = "Skipped " + file.name + " (media files up to 300 MiB only).";
+      status.textContent = "Skipped " + file.name + " (media files up to 314.6 MB only).";
       continue;
     }
     queue.push({file, state: "Ready", offset: 0, started: 0});
@@ -336,7 +477,7 @@ function renderQueue() {
   for (const item of queue) {
     const row = document.createElement("li");
     const text = document.createElement("span");
-    text.textContent = item.file.name + " · " + mib(item.file.size) + " · " + item.state;
+    text.textContent = item.file.name + " · " + megabytes(item.file.size) + " · " + item.state;
     const progress = document.createElement("progress");
     progress.max = item.file.size;
     progress.value = item.offset;
@@ -411,7 +552,7 @@ async function uploadOne(item) {
     const seconds = Math.max(1, (Date.now() - item.started) / 1000);
     const rate = (item.offset - initialOffset) / seconds;
     const eta = rate ? Math.ceil((file.size - item.offset) / rate) : 0;
-    item.state = mib(rate) + "/s · ~" + eta + "s left";
+    item.state = megabytes(rate) + "/s · ~" + eta + "s left";
     renderQueue();
     if (result.done) { item.state = "Done"; item.offset = file.size; return; }
     if (item.offset === file.size) throw new Error("Drive has not confirmed completion");

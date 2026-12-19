@@ -17,21 +17,11 @@
 
     <main>
       <section id="watchSection" aria-label="Media gallery">
-        <div class="section-heading">
-          <p class="gallery-quote" lang="bn">
-            <span>সাদা কাগজ মূল্যহীন, গুরুত্ব বাড়ে লেখায় ;</span>
-            <span>সম্পর্ক তো প্রাণহীন, প্রাধান্য আন্তরিকতায়।</span>
-          </p>
-        </div>
         <div id="gallery"></div>
       </section>
 
       <section id="uploadSection" hidden aria-labelledby="uploadHeading">
-        <div class="section-heading">
-          <p class="section-kicker">ADD TO THE COLLECTION</p>
-          <h2 id="uploadHeading">Contribute Media</h2>
-          <p class="section-intro">Submit photographs and videos to the Nandankanana collection.</p>
-        </div>
+        <h2 id="uploadHeading" class="contribute-heading">Contribute Memories</h2>
 
         <div class="upload-panel">
           <div class="file-picker">
@@ -46,8 +36,8 @@
             </label>
             <input type="file" id="mediaFile" accept="image/*,video/*" multiple>
           </div>
-          <p class="file-limit">Maximum file size · 300 MiB per file</p>
-          <button class="submit-button" id="uploadButton" type="button">Submit media</button>
+          <p class="file-limit">Maximum file size · 300 MB per file</p>
+          <button class="submit-button" id="uploadButton" type="button">Upload</button>
           <p id="uploadStatus" role="status" aria-live="polite"></p>
         </div>
       </section>

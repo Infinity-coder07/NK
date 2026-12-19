@@ -44,7 +44,7 @@ button:focus-visible, .picker-label:focus-visible {
 .page-shell {
   width: min(100%, 560px);
   margin: 0 auto;
-  padding: max(28px, env(safe-area-inset-top)) 16px
+  padding: max(28px, env(safe-area-inset-top)) 10px
     calc(94px + env(safe-area-inset-bottom));
 }
 
@@ -114,7 +114,7 @@ h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
 #gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 #gallery article {
   min-width: 0;
@@ -128,7 +128,7 @@ h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
   display: block;
   overflow: hidden;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -366,7 +366,7 @@ body.viewer-open { overflow: hidden; }
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y;
+  touch-action: auto;
 }
 .viewer-stage .viewer-media {
   display: block;
@@ -374,20 +374,31 @@ body.viewer-open { overflow: hidden; }
   max-height: 100%;
   object-fit: contain;
 }
-.viewer-stage img.viewer-media {
-  width: 100%;
-  height: auto;
-  max-width: none;
-  max-height: none;
-  cursor: zoom-in;
+.viewer-stage.has-photo {
+  display: block;
+  touch-action: none;
+  overscroll-behavior: contain;
 }
-.viewer-stage:has(img) { display: block; }
-.viewer-stage.is-zoomed { display: block; }
-.viewer-stage.is-zoomed .viewer-media {
+.viewer-canvas {
+  display: grid;
+  place-items: center;
+  width: max-content;
+  height: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.viewer-canvas img.viewer-media {
+  width: auto;
+  height: auto;
   max-width: none;
   max-height: none;
-  height: auto;
-  cursor: zoom-out;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.viewer-stage.has-video {
+  display: grid;
+  place-items: center;
+  touch-action: auto;
 }
 .viewer-notice {
   position: absolute;
@@ -442,4 +453,152 @@ body.viewer-open { overflow: hidden; }
 /* 11 — Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .gallery-status.is-loading::after { animation: none; }
+}
+
+
+/* Contribution heading, scrollable selection and persistent submit action */
+.contribute-heading { margin: 0 0 14px; }
+.upload-queue:not(:empty) {
+  max-height: 152px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(8, 14, 25, .55);
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.28), 0 1px 0 rgba(255,255,255,.07);
+}
+.file-picker .upload-queue li {
+  min-height: 54px;
+  margin: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 0;
+}
+.upload-queue li + li { box-shadow: inset 0 1px rgba(255,255,255,.08); }
+#uploadSection { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.submit-button {
+  position: fixed;
+  z-index: 4;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 528px);
+  box-shadow: 0 4px 18px rgba(133, 166, 255, .28);
+}
+.submit-button:not(:disabled) { animation: submit-glow 2.8s ease-in-out infinite; }
+.submit-button:disabled { opacity: .82; }
+@keyframes submit-glow {
+  50% { box-shadow: 0 4px 24px rgba(159, 177, 255, .58); }
+}
+
+/* Viewer controls and Drive video preview */
+.viewer-actions { z-index: 3; }
+.viewer-actions .viewer-close { font-size: 42px; font-weight: 300; line-height: 1; }
+.viewer-navigation {
+  position: absolute;
+  z-index: 2;
+  inset: 50% 8px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.viewer-navigation button {
+  pointer-events: auto;
+  width: 40px;
+  height: 48px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(0,0,0,.42);
+  color: white;
+  font-size: 34px;
+  line-height: 1;
+}
+.viewer-navigation button[hidden] { display: none; }
+.viewer-navigation button:last-child { margin-left: auto; }
+.viewer-stage.has-video { padding: 72px 0 12px; }
+.drive-preview { width: 100%; height: 100%; border: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .submit-button:not(:disabled) { animation: none; }
+}
+
+
+/* Viewer navigation — Centered controls with a dark, blurred surface */
+.viewer-navigation {
+  top: 50%;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: auto;
+  left: max(12px, env(safe-area-inset-left));
+  align-items: center;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.viewer-navigation button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .82);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.viewer-navigation button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: translate(-60%, -50%) rotate(45deg);
+}
+.viewer-navigation .viewer-previous::before {
+  transform: translate(-40%, -50%) rotate(-135deg);
+}
+.controls-visible .viewer-navigation,
+.viewer-navigation:has(button:focus-visible) { opacity: 1; }
+@media (hover: hover) {
+  .viewer-navigation:has(button:hover) { opacity: 1; }
+}
+
+/* Close control — Draw the cross around the exact center */
+.viewer-actions { align-items: center; }
+.viewer-actions .viewer-download {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+}
+.viewer-actions .viewer-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, .82);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.viewer-close::before, .viewer-close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 23px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.viewer-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .viewer-navigation { transition: none; }
 }
