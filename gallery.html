@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Media Hub</title>
+  <link rel="stylesheet" href="css/gallery.css">
+</head>
+<body>
+
+  <header>
+    <h1>Media Hub</h1>
+    <p>Share and explore photos and videos.</p>
+  </header>
+
+  <nav>
+    <button id="uploadTab">Upload</button>
+    <button id="watchTab">Watch</button>
+  </nav>
+
+  <main>
+    <section id="uploadSection">
+      <h2>Upload Media</h2>
+
+      <input
+        type="file"
+        id="mediaFile"
+        accept="image/*,video/*"
+      >
+
+      <button id="uploadButton">Upload</button>
+      <p id="uploadStatus"></p>
+    </section>
+
+    <section id="watchSection" hidden>
+      <h2>Media Gallery</h2>
+      <div id="gallery"></div>
+    </section>
+  </main>
+
+  <script src="js/gallery.js"></script>
+</body>
+</html>

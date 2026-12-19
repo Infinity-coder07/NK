@@ -1,0 +1,96 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: #f1f5f9;
+  min-height: 100vh;
+}
+
+header {
+  text-align: center;
+  padding: 48px 20px 24px;
+}
+
+header h1 {
+  font-size: clamp(36px, 6vw, 64px);
+  margin: 0;
+  color: #c67cf8;
+}
+
+header p {
+  color: #94a3b8;
+  font-size: 17px;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: bold;
+  background: #ba3aed;
+  color: white;
+  transition: background 0.2s;
+}
+
+button:hover {
+  background: #6d28d9;
+}
+
+main {
+  width: min(900px, 92%);
+  margin: 24px auto;
+}
+
+section {
+  background: #1e293b;
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid #334155;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  margin: 20px 0;
+  border: 2px dashed #64748b;
+  border-radius: 12px;
+  color: #cbd5e1;
+}
+
+#uploadStatus {
+  color: #cbd5e1;
+}
+
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+#gallery img,
+#gallery video {
+  width: 100%;
+  border-radius: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
