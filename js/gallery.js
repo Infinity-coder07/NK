@@ -59,6 +59,61 @@ async function loadGallery() {
   }
 }
 
-document.getElementById("uploadButton").disabled = true;
-document.getElementById("uploadStatus").textContent =
-  "Upload connection pending gallery test.";
+
+const fileInput = document.getElementById("mediaFile");
+const uploadButton = document.getElementById("uploadButton");
+const uploadStatus = document.getElementById("uploadStatus");
+
+uploadButton.addEventListener("click", async () => {
+  const file = fileInput.files[0];
+
+  if (!file || !/^(image|video)\//.test(file.type)) {
+    uploadStatus.textContent = "Select a photo or video.";
+    return;
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    uploadStatus.textContent = "File exceeds 8 MB.";
+    return;
+  }
+
+  uploadButton.disabled = true;
+  uploadStatus.textContent = "Uploading...";
+
+  try {
+    const base64 = await readFileAsBase64(file);
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        name: file.name,
+        mimeType: file.type,
+        base64
+      })
+    });
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || "Upload failed");
+    }
+
+    uploadStatus.textContent = "Upload successful!";
+    fileInput.value = "";
+  } catch (error) {
+    uploadStatus.textContent = "Upload failed: " + error.message;
+  } finally {
+    uploadButton.disabled = false;
+  }
+});
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(new Error("Could not read file"));
+
+    reader.readAsDataURL(file);
+  });
+}
