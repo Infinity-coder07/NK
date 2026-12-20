@@ -113,7 +113,7 @@ h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
    The existing script creates one article and one button per media item. */
 #gallery {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 #gallery article {
@@ -601,4 +601,41 @@ body.viewer-open { overflow: hidden; }
 .viewer-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) {
   .viewer-navigation { transition: none; }
+}
+
+/* Three-column previews and full-viewport video. */
+.gallery-skeleton {
+  aspect-ratio: 1;
+  border-radius: 10px !important;
+  background: linear-gradient(110deg, #182235 25%, #31435e 45%, #182235 65%) !important;
+  background-size: 220% 100% !important;
+  animation: gallery-shimmer 1.4s linear infinite;
+}
+@keyframes gallery-shimmer { to { background-position: -220% 0; } }
+#gallery article > button.is-loading {
+  background: linear-gradient(110deg, #182235 25%, #31435e 45%, #182235 65%);
+  background-size: 220% 100%;
+  animation: gallery-shimmer 1.4s linear infinite;
+}
+#gallery article > button.is-loading::before { display: none; }
+.gallery-sentinel { height: 1px; pointer-events: none; }
+.viewer-stage.has-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: block;
+}
+.drive-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.viewer-actions { z-index: 1100; }
+.viewer-navigation { z-index: 1000; }
+@media (prefers-reduced-motion: reduce) {
+  .gallery-skeleton, #gallery article > button.is-loading { animation: none; }
 }

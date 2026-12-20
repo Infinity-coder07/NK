@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b101b">
+  <title>Nandankanana</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b101b; --panel:#141d2c; --line:#29374c; --text:#f3f6fa; --muted:#aebbd0; --blue:#80bfff; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; min-height:100vh; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:radial-gradient(ellipse at 10% 30%,#182b42,transparent 55%),var(--bg); }
+    button,a { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left)); }
+    .back,.round { display:grid; place-items:center; width:44px; height:44px; flex:none; border:1px solid var(--line); border-radius:50%; color:var(--text); background:var(--panel); text-decoration:none; }
+    svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    h1 { margin:0; font:700 clamp(28px,6vw,48px)/1.1 Georgia,"Times New Roman",serif; letter-spacing:-.035em; overflow-wrap:anywhere; }
+    main { padding:0 max(8px,env(safe-area-inset-right)) calc(94px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    @media(min-width:600px) { .grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; } }
+    @media(min-width:1000px) { .grid { grid-template-columns:repeat(7,minmax(0,1fr)); } }
+    @media(max-width:350px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .tile,.skeleton { position:relative; display:grid; place-items:center; overflow:hidden; width:100%; aspect-ratio:1; padding:0; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:#202b40; }
+    .skeleton,.tile.loading { background:linear-gradient(110deg,#182235 25%,#31435e 45%,#182235 65%); background-size:220% 100%; animation:shimmer 1.4s linear infinite; }
+    @keyframes shimmer { to { background-position:-220% 0; } }
+    .tile img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .tile .placeholder { opacity:.7; }
+    .play { position:absolute; z-index:1; display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:#000a; color:white; }
+    .play svg { width:19px; height:19px; fill:currentColor; }
+    #status { color:var(--muted); margin:16px 8px; line-height:1.5; text-align:center; }
+    #more { display:block; margin:18px auto; padding:10px 22px; border:1px solid var(--line); border-radius:24px; color:var(--text); background:var(--panel); }
+    .bottom { position:fixed; z-index:20; bottom:0; left:0; right:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); border-top:1px solid #ffffff26; background:rgba(16,24,39,.66); -webkit-backdrop-filter:blur(20px) saturate(140%); backdrop-filter:blur(20px) saturate(140%); }
+    .tab { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--muted); font-size:12px; font-weight:650; }
+    .tab[aria-pressed="true"] { color:var(--blue); background:#80bfff16; border-color:#80bfff40; }
+    dialog { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#05080e; color:white; }
+    dialog::backdrop { background:#000; }
+    body:has(dialog[open]) { overflow:hidden; }
+    .viewer-layout { position:relative; height:100%; }
+    .viewer-head,.viewer-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .viewer-head { position:absolute; z-index:1100; top:0; left:0; right:0; padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left)); pointer-events:none; }
+    .viewer-head > * { pointer-events:auto; }
+    .viewer-foot { position:absolute; z-index:1000; top:50%; left:max(12px,env(safe-area-inset-left)); right:max(12px,env(safe-area-inset-right)); transform:translateY(-50%); pointer-events:none; opacity:0; transition:opacity .25s ease; }
+    .viewer-foot button,#open-drive,#close { border:1px solid #ffffff38; background:rgba(18,27,43,.52); -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%); }
+    .viewer-foot button { width:48px; height:48px; padding:0; pointer-events:none; }
+    .viewer-foot button svg { width:25px; height:25px; stroke-width:2.5; }
+    #previous svg { transform:translateX(1.5px); }
+    #next svg { transform:translateX(-1.5px); }
+    .controls-visible .viewer-foot,.viewer-foot:has(button:focus-visible) { opacity:1; }
+    .controls-visible .viewer-foot button,.viewer-foot:has(button:focus-visible) button { pointer-events:auto; }
+    .viewer-foot button:disabled { visibility:hidden; }
+    #open-drive { display:grid; place-items:center; min-height:44px; padding:0 16px; border-radius:24px; color:white; text-decoration:none; font-size:14px; font-weight:650; }
+    #close { width:52px; height:52px; }
+    #close svg { width:28px; height:28px; stroke-width:2.5; }
+    #stage { position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; }
+    #stage.has-photo { touch-action:none; cursor:grab; }
+    #stage.has-photo:active { cursor:grabbing; }
+    #stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; transform-origin:center; }
+    #stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .spinner { position:absolute; inset:0; display:grid; place-items:center; background:#05080e88; pointer-events:none; }
+    .spinner::after { content:""; width:54px; height:54px; border:4px solid #ffffff30; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media(prefers-reduced-motion:reduce) { .skeleton,.tile.loading,.spinner::after { animation:none; } }
+    @media(prefers-reduced-motion:reduce) { .viewer-foot { transition:none; } }
+    #status.empty-video { display:grid; place-items:center; min-height:55vh; margin:0; font:700 clamp(32px,7vw,64px)/1.1 Georgia,serif; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="./index.html" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14"/></svg></a>
+    <h1>Nandankanana</h1>
+  </header>
+  <main>
+    <div class="grid" id="grid" aria-label="Photos"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <button id="more" type="button" hidden>Load more</button>
+  </main>
+  <nav class="bottom" aria-label="Media type">
+    <button class="tab" type="button" data-kind="image" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/></svg>Photos</button>
+    <button class="tab" type="button" data-kind="video" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Videos</button>
+  </nav>
+  <dialog id="viewer" aria-label="Media viewer">
+    <div class="viewer-layout">
+      <div class="viewer-head">
+        <a id="open-drive" target="_blank" rel="noopener">Open in Drive ↗</a>
+        <button id="close" class="round" type="button" aria-label="Close viewer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+      </div>
+      <div id="stage"></div>
+      <div class="viewer-foot">
+        <button id="previous" class="round" type="button" aria-label="Previous media"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8.5 12 15.5 19"/></svg></button>
+        <button id="next" class="round" type="button" aria-label="Next media"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 15.5 12 8.5 19"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyxy6Naa3U_4-MLiljttuzDu45ISFh8YN5UUtoz1UxeA6__TNZwnTy0JiZk_cYysG95/exec';
+    const grid = document.querySelector('#grid');
+    const message = document.querySelector('#status');
+    const more = document.querySelector('#more');
+    const viewer = document.querySelector('#viewer');
+    const stage = document.querySelector('#stage');
+    const tabs = [...document.querySelectorAll('.tab')];
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    // Keep this count in sync with FOLDER_IDS in nk-media-api.gs.
+    const FOLDER_COUNT = 5;
+    const initialOffsets = () => Array(FOLDER_COUNT).fill(0);
+    let kind = 'image', offsets = initialOffsets(), generation = 0, busy = false, failed = false;
+    let items = [], seen = new Set(), currentId = null, controller = null;
+
+    function apiUrl(params) {
+      const url = new URL(API_URL);
+      Object.entries(params).forEach(([key,value]) => url.searchParams.set(key,value));
+      return url;
+    }
+    async function request(params, signal) {
+      const response = await fetch(apiUrl(params), { signal });
+      if (!response.ok) throw new Error('Request failed');
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+    const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 13 8-13 8z"/></svg>';
+    const photoIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/></svg>';
+    function skeletons() {
+      grid.querySelectorAll('.skeleton').forEach(el => el.remove());
+      for (let i=0;i<14;i++) {
+        const el = document.createElement('div');
+        el.className = 'skeleton';
+        el.setAttribute('aria-hidden','true');
+        grid.append(el);
+      }
+    }
+    function thumbnailUrl(file, size) {
+      const url = new URL('https://drive.google.com/thumbnail');
+      url.searchParams.set('id', file.id);
+      url.searchParams.set('sz', 'w' + size);
+      if (file.resourceKey) url.searchParams.set('resourcekey', file.resourceKey);
+      return url.href;
+    }
+    function setThumb(tile, file) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = grid.children.length < 16 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      img.onload = () => tile.classList.remove('loading');
+      img.onerror = () => { img.remove(); tile.classList.remove('loading'); };
+      tile.append(img);
+      img.src = file.thumbnail || thumbnailUrl(file, 400);
+    }
+    function addTile(file, folder, rank, version) {
+      if (seen.has(file.id)) return;
+      seen.add(file.id);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile loading';
+      tile.setAttribute('aria-label', (kind === 'image' ? 'Open photo ' : 'Play video ') + file.name);
+      tile.media = {...file,folder,rank,version};
+      const icon = document.createElement('span');
+      icon.className = kind === 'video' ? 'play' : 'placeholder';
+      icon.innerHTML = kind === 'video' ? playIcon : photoIcon;
+      tile.append(icon);
+      tile.onclick = () => openMedia(file.id);
+      const before = [...grid.querySelectorAll('.tile')].find(t => t.media.rank > rank);
+      grid.insertBefore(tile, before || grid.querySelector('.skeleton') || null);
+      items.push(tile.media);
+      items.sort((a,b) => a.rank-b.rank);
+      setThumb(tile, file);
+    }
+    async function load() {
+      if (busy) return;
+      const run = generation;
+      busy = true;
+      failed = false;
+      more.hidden = true;
+      message.classList.remove('empty-video');
+      message.textContent = '';
+      skeletons();
+      const folders = offsets.flatMap((offset,index) => offset === null ? [] : [index]);
+      await Promise.all(folders.map(async folder => {
+        const start = offsets[folder];
+        try {
+          const data = await request({mode:'list',folder,kind,offset:start},controller.signal);
+          if (run !== generation) return;
+          offsets[folder] = data.nextOffset == null ? null : data.nextOffset;
+          (data.files || []).forEach((file,i) => addTile(file,folder,(start+i)*FOLDER_COUNT+folder,data.version || 1));
+        } catch (error) {
+          if (run === generation) failed = true;
+        }
+      }));
+      if (run !== generation) return;
+      grid.querySelectorAll('.skeleton').forEach(el => el.remove());
+      busy = false;
+      const remaining = offsets.some(o => o !== null);
+      const empty = !failed && !items.length && !remaining;
+      message.classList.toggle('empty-video', empty && kind === 'video');
+      message.textContent = failed ? 'Some folders could not load. Please retry.' :
+        (empty ? (kind === 'video' ? 'Sorry :(' : 'No media found.') : '');
+      more.textContent = failed ? 'Retry' : 'Load more';
+      more.hidden = !remaining;
+      // Fill the viewport when a page contains few matching files.
+      if (remaining && !failed && !items.length) setTimeout(() => { if (run === generation) load(); },100);
+    }
+    more.onclick = load;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        if (entries.some(e=>e.isIntersecting) && !more.hidden && !failed) load();
+      },{rootMargin:'1200px'}).observe(more);
+    }
+    function selectKind(value) {
+      generation++;
+      if (controller) controller.abort();
+      controller = new AbortController();
+      kind = value; offsets = initialOffsets(); items = []; seen = new Set();
+      busy = false; failed = false;
+      grid.replaceChildren();
+      grid.setAttribute('aria-label',kind === 'image' ? 'Photos' : 'Videos');
+      tabs.forEach(tab => tab.setAttribute('aria-pressed',String(tab.dataset.kind === kind)));
+      window.scrollTo(0,0);
+      load();
+    }
+    tabs.forEach(tab => tab.onclick = () => { if (tab.dataset.kind !== kind) selectKind(tab.dataset.kind); });
+
+    function driveUrl(file, preview) {
+      const url = new URL('https://drive.google.com/file/d/' + encodeURIComponent(file.id) + (preview ? '/preview' : '/view'));
+      if (file.resourceKey) url.searchParams.set('resourcekey',file.resourceKey);
+      return url.href;
+    }
+    function openMedia(id) {
+      const index = items.findIndex(file => file.id === id);
+      if (index < 0) return;
+      const file = items[index];
+      currentId = id;
+      resetZoom();
+      previous.disabled = index === 0;
+      next.disabled = index === items.length-1;
+      document.querySelector('#open-drive').href = driveUrl(file,false);
+      stage.replaceChildren();
+      stage.className = kind === 'image' ? 'has-photo' : 'has-video';
+      const spinner = document.createElement('div');
+      spinner.className = 'spinner';
+      spinner.setAttribute('aria-label','Loading media');
+      if (kind === 'video') {
+        const frame = document.createElement('iframe');
+        frame.title = 'Google Drive video player';
+        frame.allow = 'autoplay; fullscreen; encrypted-media';
+        frame.allowFullscreen = true;
+        frame.onload = () => spinner.remove();
+        frame.src = driveUrl(file,true);
+        stage.append(frame,spinner);
+      } else {
+        const image = document.createElement('img');
+        activePhoto = image;
+        image.alt = file.name;
+        image.draggable = false;
+        image.onload = () => spinner.remove();
+        image.onerror = () => { spinner.remove(); image.alt = 'Photo unavailable. Open in Drive.'; };
+        image.src = thumbnailUrl(file, 2000);
+        stage.append(image,spinner);
+      }
+      if (!viewer.open) viewer.showModal();
+      showControls();
+    }
+    function move(direction) {
+      showControls();
+      const index = items.findIndex(file => file.id === currentId);
+      if (index >= 0 && items[index+direction]) openMedia(items[index+direction].id);
+    }
+    previous.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    document.querySelector('#close').onclick = () => viewer.close();
+    viewer.addEventListener('close', () => {
+      currentId = null;
+      resetZoom();
+      clearTimeout(controlsTimer);
+      viewer.classList.remove('controls-visible');
+      stage.replaceChildren();
+    });
+    viewer.addEventListener('keydown', event => {
+      showControls();
+      if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); move(1); }
+    });
+    let controlsTimer, activePhoto = null, zoom = 1, panX = 0, panY = 0, lastTap = null;
+    const pointers = new Map();
+    function showControls() {
+      if (!viewer.open) return;
+      viewer.classList.add('controls-visible');
+      clearTimeout(controlsTimer);
+      controlsTimer = setTimeout(() => viewer.classList.remove('controls-visible'),2000);
+    }
+    viewer.addEventListener('pointerdown',showControls);
+    viewer.addEventListener('pointermove',e => { if (e.pointerType === 'mouse') showControls(); });
+    viewer.addEventListener('focusin',showControls);
+    function resetZoom() {
+      activePhoto = null;
+      zoom = 1; panX = 0; panY = 0; lastTap = null;
+      pointers.clear();
+    }
+    function drawZoom() {
+      if (!activePhoto) return;
+      const width = stage.clientWidth, height = stage.clientHeight;
+      const naturalWidth = activePhoto.naturalWidth, naturalHeight = activePhoto.naturalHeight;
+      if (naturalWidth && naturalHeight) {
+        const fit = Math.min(width/naturalWidth,height/naturalHeight);
+        const maxX = Math.max(0,(naturalWidth*fit*zoom-width)/2);
+        const maxY = Math.max(0,(naturalHeight*fit*zoom-height)/2);
+        panX = Math.max(-maxX,Math.min(maxX,panX));
+        panY = Math.max(-maxY,Math.min(maxY,panY));
+      }
+      activePhoto.style.transform = 'translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+    }
+    function zoomAt(value,x,y) {
+      const rect = stage.getBoundingClientRect();
+      const cx = x-rect.left-rect.width/2, cy = y-rect.top-rect.height/2;
+      const nextZoom = Math.max(1,Math.min(5,value));
+      panX = cx-(cx-panX)*nextZoom/zoom;
+      panY = cy-(cy-panY)*nextZoom/zoom;
+      zoom = nextZoom;
+      drawZoom();
+    }
+    function pair() {
+      const [a,b] = [...pointers.values()];
+      if (!a || !b) return null;
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+    }
+    stage.addEventListener('pointerdown',e => {
+      if (!activePhoto || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false});
+      if (pointers.size > 1) pointers.forEach(p => { p.multi = true; });
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove',e => {
+      const point = pointers.get(e.pointerId);
+      if (!point || !activePhoto) return;
+      const before = pair();
+      const dx = e.clientX-point.x, dy = e.clientY-point.y;
+      point.x = e.clientX; point.y = e.clientY;
+      if (Math.hypot(point.x-point.sx,point.y-point.sy)>8) point.moved = true;
+      const after = pair();
+      if (before && after && before.d>0) {
+        zoomAt(zoom*after.d/before.d,before.x,before.y);
+        panX += after.x-before.x; panY += after.y-before.y;
+        drawZoom();
+      } else if (zoom>1) {
+        panX += dx; panY += dy; drawZoom();
+      }
+    });
+    function endPointer(e,cancelled) {
+      const point = pointers.get(e.pointerId);
+      if (!point) return;
+      pointers.delete(e.pointerId);
+      if (cancelled || point.multi || pointers.size) { lastTap = null; return; }
+      const dx = e.clientX-point.sx, dy = e.clientY-point.sy;
+      if (zoom === 1 && Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.4) {
+        lastTap = null; move(dx<0 ? 1 : -1); return;
+      }
+      if (point.moved) { lastTap = null; return; }
+      const now = Date.now();
+      if (lastTap && now-lastTap.time<320 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<32) {
+        zoomAt(zoom>1 ? 1 : 2.5,e.clientX,e.clientY);
+        lastTap = null;
+      } else lastTap = {time:now,x:e.clientX,y:e.clientY};
+    }
+    stage.addEventListener('pointerup',e => endPointer(e,false));
+    stage.addEventListener('pointercancel',e => endPointer(e,true));
+    stage.addEventListener('wheel',e => {
+      if (activePhoto && e.ctrlKey) {
+        e.preventDefault();
+        zoomAt(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);
+        showControls();
+      }
+    },{passive:false});
+    window.addEventListener('resize',drawZoom);
+    selectKind('image');
+  </script>
+</body>
+</html>

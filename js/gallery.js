@@ -66,77 +66,51 @@ $("uploadTab").addEventListener("click", () => showTab(false));
 $("watchTab").addEventListener("click", () => showTab(true));
 more.addEventListener("click", () => loadPage(false));
 
-// Load the first four thumbnails independently so each can appear immediately.
-const pendingThumbs = new Map();
-const thumbRequests = new Map();
-const thumbMemory = new Map();
-let thumbBusy = false;
-function cachedThumb(id) {
-  if (thumbMemory.has(id)) return thumbMemory.get(id);
-  try {
-    const item = JSON.parse(sessionStorage.getItem("nk-thumb:" + id) || "null");
-    if (item && Date.now() - item.time < 21600000) {
-      thumbMemory.set(id, item.src);
-      return item.src;
-    }
-  } catch (error) { /* Storage can be unavailable. */ }
-  return "";
+// Request thumbnails through the gallery script, which can access the folder.
+const thumbnailJobs = [];
+const thumbnailValues = new Map();
+const thumbnailPending = new Map();
+let thumbnailWorkers = 0;
+function queueThumbnail(file, img) {
+  if (thumbnailValues.has(file.id)) { img.src = thumbnailValues.get(file.id); return; }
+  if (thumbnailPending.has(file.id)) return;
+  thumbnailPending.set(file.id, true);
+  thumbnailJobs.push({file, img});
+  pumpThumbnails();
 }
-function rememberThumb(id, src) {
-  thumbMemory.set(id, src);
-  if (src.length > 150000) return;
-  try {
-    sessionStorage.setItem("nk-thumb:" + id, JSON.stringify({time: Date.now(), src}));
-  } catch (error) { /* Continue with the in-memory cache. */ }
-}
-function requestThumbs(batch) {
-  const task = apiGet({action: "thumbs", ids: batch.map(([id]) => id).join(",")})
-    .then(data => {
-      for (const [id, img] of batch) {
-        if (data.thumbs[id]) {
-          rememberThumb(id, data.thumbs[id]);
-          img.src = data.thumbs[id];
+function pumpThumbnails() {
+  while (thumbnailWorkers < 3 && thumbnailJobs.length) {
+    const batch = thumbnailJobs.splice(0, 4);
+    thumbnailWorkers++;
+    apiGet({action: "thumbs", ids: batch.map(job => job.file.id).join(",")})
+      .then(data => {
+        for (const {file, img} of batch) {
+          const src = data.thumbs && data.thumbs[file.id];
+          if (src) { thumbnailValues.set(file.id, src); img.src = src; }
+          else { img.parentElement?.classList.remove("is-loading"); }
         }
-      }
-    }).catch(() => {}).finally(() => {
-      batch.forEach(([id]) => thumbRequests.delete(id));
-    });
-  batch.forEach(([id]) => thumbRequests.set(id, task));
-  return task;
-}
-function queueThumb(id, img, priority = false) {
-  const cached = cachedThumb(id);
-  if (cached) { img.src = cached; return; }
-  if (thumbRequests.has(id)) return;
-  if (priority) {
-    pendingThumbs.delete(id);
-    requestThumbs([[id, img]]);
-  } else {
-    pendingThumbs.set(id, img);
+      })
+      .catch(() => batch.forEach(({img}) => img.parentElement?.classList.remove("is-loading")))
+      .finally(() => {
+        batch.forEach(({file}) => thumbnailPending.delete(file.id));
+        thumbnailWorkers--;
+        pumpThumbnails();
+      });
   }
 }
-const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+const thumbnailObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
-    const img = entry.target.querySelector("img");
-    const id = img.dataset.fileId;
-    observer.unobserve(entry.target);
-    queueThumb(id, img);
+    thumbnailObserver.unobserve(entry.target);
+    const item = mediaEntries.find(item => item.image.parentElement === entry.target);
+    if (item) queueThumbnail(item.file, item.image);
   }
-  pumpThumbs();
-}, {rootMargin: "500px"}) : null;
-
-async function pumpThumbs() {
-  if (thumbBusy) return;
-  thumbBusy = true;
-  try {
-    while (pendingThumbs.size) {
-      const batch = Array.from(pendingThumbs.entries()).slice(0, 6);
-      batch.forEach(([id]) => pendingThumbs.delete(id));
-      const available = batch.filter(([id]) => !thumbRequests.has(id));
-      if (available.length) await requestThumbs(available);
-    }
-  } finally { thumbBusy = false; }
+}, {rootMargin: "700px"}) : null;
+function driveFileUrl(file, preview) {
+  const url = new URL("https://drive.google.com/file/d/" +
+    encodeURIComponent(file.id) + (preview ? "/preview" : "/view"));
+  if (file.resourceKey) url.searchParams.set("resourcekey", file.resourceKey);
+  return url.href;
 }
 
 const viewer = document.createElement("dialog");
@@ -218,10 +192,6 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function showViewerNotice(message) {
   viewerNotice.textContent = message;
   viewerNotice.hidden = !message;
-}
-function mediaSource(file) {
-  return file.downloadUrl ||
-    "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(file.id);
 }
 
 // Fit the whole photo inside the viewport, then center it on the canvas.
@@ -349,7 +319,7 @@ function openMedia(file, thumbnail) {
   currentIndex = mediaEntries.findIndex(entry => entry.file.id === file.id);
   previousMedia.hidden = currentIndex <= 0;
   nextMedia.hidden = currentIndex < 0 || currentIndex >= mediaEntries.length - 1;
-  driveViewer.href = "https://drive.google.com/file/d/" + encodeURIComponent(file.id) + "/view";
+  driveViewer.href = driveFileUrl(file, false);
   if (!viewer.open) viewer.showModal();
   showViewerControls();
   document.body.classList.add("viewer-open");
@@ -360,7 +330,7 @@ function openMedia(file, thumbnail) {
     preview.title = "Video preview";
     preview.allow = "autoplay; fullscreen";
     preview.allowFullscreen = true;
-    preview.src = "https://drive.google.com/file/d/" + encodeURIComponent(file.id) + "/preview";
+    preview.src = driveFileUrl(file, true);
     player.append(preview);
     return;
   }
@@ -375,39 +345,38 @@ function openMedia(file, thumbnail) {
   canvas.append(photo);
   player.append(canvas);
   if (thumbnail) photo.src = thumbnail;
-  const full = new Image();
-  pendingImage = full;
   const openedPhoto = photo;
-  full.onload = () => {
-    if (photo === openedPhoto) openedPhoto.src = full.src;
-  };
-  full.onerror = async () => {
-    if (photo !== openedPhoto || openedPhoto.getAttribute("src")) return;
-    try {
-      const data = await apiGet({action: "thumbs", ids: file.id});
+  if (!thumbnail) {
+    apiGet({action: "thumbs", ids: file.id}).then(data => {
       if (photo === openedPhoto && data.thumbs[file.id]) openedPhoto.src = data.thumbs[file.id];
-    } catch (error) { /* Keep the viewer available. */ }
-    if (photo === openedPhoto && !openedPhoto.getAttribute("src")) showViewerNotice("Photo unavailable. Open in Drive to view it.");
-  };
-  full.src = mediaSource(file);
+      else if (photo === openedPhoto) showViewerNotice("Photo unavailable. Open in Drive to view it.");
+    }).catch(() => { if (photo === openedPhoto) showViewerNotice("Photo unavailable. Open in Drive to view it."); });
+  }
 }
 
 function addCard(file) {
-  const priority = gallery.children.length < 4;
   const card = document.createElement("article");
   const open = document.createElement("button");
+  const isVideo = file.mimeType.startsWith("video/");
   open.type = "button";
-  open.setAttribute("aria-label", file.mimeType.startsWith("video/") ? "Open video" : "Open photo");
+  open.setAttribute("aria-label", (isVideo ? "Open video " : "Open photo ") + file.name);
   const img = document.createElement("img");
   img.alt = "";
   img.dataset.fileId = file.id;
-  img.style.width = "100%";
-  img.style.aspectRatio = "1 / 1";
-  img.style.objectFit = "cover";
+  // The observer already delays thumbnail requests until cards are near view.
+  // Eager decoding here lets hidden images finish loading and reveal themselves.
+  img.loading = "eager";
+  img.decoding = "async";
   img.hidden = true;
-  img.onload = () => { img.hidden = false; };
+  img.onload = () => { img.hidden = false; open.classList.remove("is-loading"); };
+  img.onerror = () => {
+    img.hidden = true;
+    img.removeAttribute("src");
+    open.classList.remove("is-loading");
+  };
+  open.classList.add("is-loading");
   open.append(img);
-  if (file.mimeType.startsWith("video/")) {
+  if (isVideo) {
     const label = document.createElement("span");
     label.textContent = "Video";
     open.append(label);
@@ -415,45 +384,69 @@ function addCard(file) {
   mediaEntries.push({file, image: img});
   open.onclick = () => openMedia(file, img.getAttribute("src") || "");
   card.append(open);
-  gallery.append(card);
-  if (priority || !observer) {
-    queueThumb(file.id, img, priority);
-    if (!priority) pumpThumbs();
-  }
-  if (observer) observer.observe(open);
+  gallery.insertBefore(card, gallery.querySelector(".gallery-skeleton") || null);
+  if (thumbnailObserver && mediaEntries.length > 3) thumbnailObserver.observe(img.parentElement);
+  else queueThumbnail(file, img);
 }
 
-// Observe the visible button, since the image starts hidden.
-// The observer uses its first image child as the thumbnail target.
+const sentinel = document.createElement("div");
+sentinel.className = "gallery-sentinel";
+sentinel.hidden = true;
+more.after(sentinel);
+function clearSkeletons() {
+  gallery.querySelectorAll(".gallery-skeleton").forEach(el => el.remove());
+}
+function addSkeletons() {
+  clearSkeletons();
+  for (let i = 0; i < 9; i++) {
+    const card = document.createElement("article");
+    card.className = "gallery-skeleton";
+    card.setAttribute("aria-hidden", "true");
+    gallery.append(card);
+  }
+}
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting) && !sentinel.hidden && !galleryBusy) loadPage(false);
+  }, {rootMargin: "1000px"}).observe(sentinel);
+}
+
 async function loadPage(reset) {
   if (galleryBusy) return;
   galleryBusy = true;
+  sentinel.hidden = true;
   more.disabled = true;
+  more.hidden = true;
   if (reset) {
     gallery.replaceChildren();
     mediaEntries.length = 0;
     nextToken = "";
     galleryStarted = false;
   }
-  const message = galleryMessage;
-  message.textContent = "Loading gallery...";
+  addSkeletons();
+  galleryMessage.textContent = "";
   try {
     const params = {action: "gallery"};
     if (nextToken) params.pageToken = nextToken;
     const data = await apiGet(params);
-    data.files.forEach(addCard);
+    const existing = new Set(mediaEntries.map(entry => entry.file.id));
+    (data.files || []).forEach(file => {
+      if (!existing.has(file.id)) { existing.add(file.id); addCard(file); }
+    });
     nextToken = data.nextPageToken || "";
     galleryStarted = true;
+    more.textContent = "Load more";
     more.hidden = !nextToken;
-    message.textContent = gallery.children.length ? "" : "No media yet.";
+    galleryMessage.textContent = mediaEntries.length ? "" : "No media yet.";
   } catch (error) {
-    message.textContent = "Gallery failed: " + error.message;
-    more.hidden = false;
+    galleryMessage.textContent = "Gallery failed: " + error.message;
     more.textContent = "Retry";
+    more.hidden = false;
   } finally {
+    clearSkeletons();
     galleryBusy = false;
     more.disabled = false;
-    if (galleryStarted) more.textContent = "Load more";
+    sentinel.hidden = !nextToken || !more.textContent.includes("Load more");
   }
 }
 
